@@ -1,7 +1,7 @@
 package com.reevibes.ai.push;
 
-/** A phone with the app, and the version of the app on it. */
-record AppPhone(String token, int build) {
+/** A phone with the app, the version of the app on it and the language its owner chose. */
+record AppPhone(String token, int build, String language) {
 
     private static final int DRAWS_SINCE = 26;
 

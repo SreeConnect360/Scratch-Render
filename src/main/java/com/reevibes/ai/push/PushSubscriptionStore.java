@@ -1,6 +1,7 @@
 package com.reevibes.ai.push;
 
 import com.reevibes.ai.security.ApiException;
+import com.reevibes.ai.words.Language;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -33,10 +34,12 @@ public class PushSubscriptionStore {
         requireUsable(subscription);
         // The browser may have been used by another account before.
         jdbc.update("""
-                INSERT INTO private.push_subscriptions (endpoint, user_id, p256dh, auth) VALUES (?, ?, ?, ?)
+                INSERT INTO private.push_subscriptions (endpoint, user_id, p256dh, auth, language) VALUES (?, ?, ?, ?, ?)
                 ON CONFLICT (endpoint) DO UPDATE
-                SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, created_at = now()
-                """, subscription.endpoint(), customerId, subscription.p256dh(), subscription.auth());
+                SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth,
+                    language = excluded.language, created_at = now()
+                """, subscription.endpoint(), customerId, subscription.p256dh(), subscription.auth(),
+                Language.codeOf(subscription.language()));
         jdbc.update("""
                 DELETE FROM private.push_subscriptions WHERE endpoint IN (
                   SELECT endpoint FROM private.push_subscriptions WHERE user_id = ?
@@ -57,14 +60,15 @@ public class PushSubscriptionStore {
     /** Someone told about a price drop in their bag does not also get the message for everyone. */
     List<PushSubscription> receiversOf(PushMessage message) {
         return jdbc.query("""
-                SELECT s.endpoint, s.p256dh, s.auth
+                SELECT s.endpoint, s.p256dh, s.auth, s.language
                 FROM private.push_subscriptions s JOIN public.customer_accounts c ON c.id = s.user_id
                 WHERE lower(coalesce(c.status, '')) <> 'suspended'
                   AND (?::text IS NULL OR s.user_id = ?)
                   AND NOT (? = 'sale' AND EXISTS (
                     SELECT 1 FROM public.shop_notifications own
                     WHERE own.kind = 'price_drop' AND own.item_id = ? AND own.user_id = s.user_id))
-                """, (row, index) -> new PushSubscription(row.getString(1), row.getString(2), row.getString(3)),
+                """, (row, index) -> new PushSubscription(row.getString(1), row.getString(2),
+                row.getString(3), row.getString(4)),
                 message.userId(), message.userId(), message.kind(), message.itemId());
     }
 

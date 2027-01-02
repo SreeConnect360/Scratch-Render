@@ -102,7 +102,7 @@ class AppGatewayTest {
     void send_keyOfAnotherProject_goesToTheAppsProject() {
         AppGateway gateway = with(keyFile);
 
-        assertThat(gateway.send(new AppPhone("phone", 0), message()).join()).isEqualTo(PushGateway.Result.SENT);
+        assertThat(gateway.send(new AppPhone("phone", 0, "en"), message()).join()).isEqualTo(PushGateway.Result.SENT);
 
         assertThat(asked).singleElement().asString().startsWith("/v1/projects/app-project/messages:send ").contains("\"phone\"");
     }
@@ -148,10 +148,10 @@ class AppGatewayTest {
         AppGateway gateway = with(keyFile);
         status = 404;
         answer = "{\"error\":{\"status\":\"NOT_FOUND\"}}";
-        assertThat(gateway.send(new AppPhone("phone", 0), message()).join()).isEqualTo(PushGateway.Result.FAILED);
+        assertThat(gateway.send(new AppPhone("phone", 0, "en"), message()).join()).isEqualTo(PushGateway.Result.FAILED);
 
         answer = "{\"error\":{\"status\":\"NOT_FOUND\",\"details\":[{\"errorCode\":\"UNREGISTERED\"}]}}";
-        assertThat(gateway.send(new AppPhone("phone", 0), message()).join()).isEqualTo(PushGateway.Result.GONE);
+        assertThat(gateway.send(new AppPhone("phone", 0, "en"), message()).join()).isEqualTo(PushGateway.Result.GONE);
     }
 
     @Test
@@ -159,8 +159,8 @@ class AppGatewayTest {
     void send_newerApp_getsDataOnly() {
         AppGateway gateway = with(keyFile);
 
-        gateway.send(new AppPhone("new-phone", 26), message()).join();
-        gateway.send(new AppPhone("old-phone", 25), message()).join();
+        gateway.send(new AppPhone("new-phone", 26, "en"), message()).join();
+        gateway.send(new AppPhone("old-phone", 25, "en"), message()).join();
 
         assertThat(asked.get(0)).doesNotContain("\"notification\"").contains("\"kind\":\"order\"")
                 .contains("\"title\":\"Your order is on its way\"").contains("\"priority\":\"HIGH\"");

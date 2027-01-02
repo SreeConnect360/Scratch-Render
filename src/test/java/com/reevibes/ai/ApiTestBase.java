@@ -77,7 +77,8 @@ public abstract class ApiTestBase {
         for (String file : new String[]{"20261225120000_auth_sessions.sql", "20261225130000_lock_down_tables.sql",
                 "20261227120000_shop_notifications.sql", "20261227200000_reviews_tracking_app.sql",
                 "20261228120000_security_hardening.sql", "20261231120000_refunds_wallet_offers.sql", "20261231180000_card_discount.sql",
-                "20270101150000_app_build.sql", "20270101160000_wishlist_price_drop.sql"}) {
+                "20270101150000_app_build.sql", "20270101160000_wishlist_price_drop.sql",
+                "20270102120000_languages.sql"}) {
             jdbc.execute(Files.readString(Path.of("db/migrations", file)));
         }
     }

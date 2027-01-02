@@ -51,7 +51,7 @@ public class PushController {
     @PostMapping("/devices")
     public Map<String, Boolean> addPhone(@RequestAttribute(SessionPrincipal.REQUEST_ATTRIBUTE) SessionPrincipal customer,
                                          @RequestBody Map<String, String> body) {
-        devices.save(customer.userId(), body.get("token"), buildOf(body.get("build")));
+        devices.save(customer.userId(), body.get("token"), buildOf(body.get("build")), body.get("language"));
         return Map.of("subscribed", true);
     }
 
