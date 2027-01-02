@@ -97,6 +97,22 @@ class AuthFlowTest extends ApiTestBase {
     }
 
     @Test
+    void onlyTheAnswerThatCreatesAnAccountCallsItNew() throws Exception {
+        when(google.fromGoogleIdToken("first-time")).thenReturn(new Identity("first@example.com", "First Time"));
+        when(google.fromGoogleIdToken("signed-up")).thenReturn(new Identity("signed@example.com", "Signed Up"));
+
+        assertThat(post("/api/auth/google", null, Map.of("idToken", "first-time")).json().get("isNew").asBoolean()).isTrue();
+        assertThat(post("/api/auth/google", null, Map.of("idToken", "first-time")).json().get("isNew").asBoolean()).isFalse();
+
+        Response signedUp = post("/api/auth/signup", null, Map.of("name", "Signed Up", "email", "signed@example.com",
+                "password", PASSWORD, "verificationToken", verifiedEmail("signed@example.com", "SIGNUP")));
+        assertThat(signedUp.json().get("isNew").asBoolean()).isTrue();
+        assertThat(post("/api/auth/google", null, Map.of("idToken", "signed-up")).json().get("isNew").asBoolean()).isFalse();
+        assertThat(post("/api/auth/signin", null, Map.of("email", "signed@example.com", "password", PASSWORD))
+                .json().get("isNew").asBoolean()).isFalse();
+    }
+
+    @Test
     void suspendingAnAccountEndsItsSession() throws Exception {
         Customer customer = signUp("suspended@example.com");
         jdbc.update("update customer_accounts set status = 'Suspended' where id = ?", customer.id());

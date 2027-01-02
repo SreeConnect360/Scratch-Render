@@ -73,7 +73,7 @@ public class ReturnRefundService {
             registerPickup(request, options);
         }
         request.setStatus(ShipmentStatus.RETURN_APPROVED);
-        notifier.order(request.getCustomerId(), request.getOrderId(), "Return approved", "Your return of "
+        notifier.returned(request, "Return approved", "Your return of "
                 + request.getProductName() + " (order " + request.getOrderId() + ") is approved. "
                 + (wantsPickup ? "A courier will collect it." : "We will contact you about sending it back."));
         return returns.save(request);
@@ -110,7 +110,7 @@ public class ReturnRefundService {
         }
         request.setStatus(ShipmentStatus.REJECTED);
         request.setRejectionReason(reason.trim());
-        notifier.order(request.getCustomerId(), request.getOrderId(), "Return not accepted",
+        notifier.returned(request, "Return not accepted",
                 "Your return of " + request.getProductName() + " was not accepted: " + reason.trim());
         return returns.save(request);
     }
@@ -196,7 +196,7 @@ public class ReturnRefundService {
             checkout.restock(request.getProductId(), request.getSelectedSize(), units(request));
         }
         settleOrder(order, saved);
-        notifier.order(request.getCustomerId(), request.getOrderId(), "Refund sent", refundMessage(online, walletTotal, request));
+        notifier.returned(request, "Refund sent", refundMessage(online, walletTotal, request));
         return saved;
     }
 
@@ -213,7 +213,7 @@ public class ReturnRefundService {
         returns.save(request);
         if (succeeded && isNews) {
             String account = orders.get(request.getOrderId()).getPaymentDetail();
-            notifier.order(request.getCustomerId(), request.getOrderId(), "Refund completed",
+            notifier.returned(request, "Refund completed",
                     OrderRefunds.rupees(amount(request.getRazorpayRefundAmount())) + " for " + request.getProductName()
                             + " was sent back to " + (account == null ? "the account you paid with" : "your " + account)
                             + ". Your bank may need a few days to show it. Reference: " + refundId + ".");

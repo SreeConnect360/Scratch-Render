@@ -204,8 +204,10 @@ class ReviewsAndTrackingTest extends ApiTestBase {
     @Test
     void phonesAreRememberedPerCustomerAndForgottenOnSignOut() throws Exception {
         String token = "device-token-" + sequence + "-aaaaaaaaaaaaaaaa";
-        assertThat(post("/api/push/devices", buyer.token(), Map.of("token", token)).status()).isEqualTo(200);
+        assertThat(post("/api/push/devices", buyer.token(), Map.of("token", token, "build", 26)).status()).isEqualTo(200);
+        assertThat(jdbc.queryForObject("select build from private.app_devices where token = ?", Integer.class, token)).isEqualTo(26);
         post("/api/push/devices", stranger.token(), Map.of("token", token));
+        assertThat(jdbc.queryForObject("select build from private.app_devices where token = ?", Integer.class, token)).isZero();
         assertThat(jdbc.queryForObject("select user_id from private.app_devices where token = ?", String.class, token)).isEqualTo(stranger.id());
         post("/api/push/devices/forget", buyer.token(), Map.of("token", token));
         assertThat(jdbc.queryForObject("select count(*) from private.app_devices where token = ?", Integer.class, token)).isOne();

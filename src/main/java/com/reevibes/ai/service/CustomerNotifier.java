@@ -1,5 +1,12 @@
 package com.reevibes.ai.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.reevibes.ai.model.ReturnRequest;
+import com.reevibes.ai.model.ShopOrder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -12,15 +19,50 @@ public class CustomerNotifier {
     private static final String INFO = "info";
     private static final int MAX_TITLE = 120;
     private static final int MAX_BODY = 500;
+    private static final Logger log = LoggerFactory.getLogger(CustomerNotifier.class);
 
     private final JdbcTemplate jdbc;
+    private final ObjectMapper json;
 
-    public CustomerNotifier(JdbcTemplate jdbc) {
+    public CustomerNotifier(JdbcTemplate jdbc, ObjectMapper json) {
         this.jdbc = jdbc;
+        this.json = json;
     }
 
-    public void order(String customerId, String orderId, String title, String body) {
-        send(customerId, ORDER, orderId, title, body, null);
+    /** Opens that order, where its parcel and its refund can be followed, and shows the first piece in it. */
+    public void order(ShopOrder order, String title, String body) {
+        send(order.getUserId(), ORDER, order.getId(), title, body, photoOf(order));
+    }
+
+    /** Opens the order the piece belongs to, and shows that piece. */
+    public void returned(ReturnRequest request, String title, String body) {
+        send(request.getCustomerId(), ORDER, request.getOrderId(), title, body, photoOf(request.getProductId()));
+    }
+
+    private String photoOf(ShopOrder order) {
+        try {
+            JsonNode items = json.readTree(order.getItemsJson() == null ? "[]" : order.getItemsJson());
+            for (JsonNode item : items) {
+                String photo = photoOf(item.path("productId").asText(null));
+                if (photo != null) {
+                    return photo;
+                }
+                if (item.path("image").asText("").startsWith("https://")) {
+                    return item.path("image").asText();
+                }
+            }
+        } catch (JsonProcessingException e) {
+            // A message without its photo is better than none.
+            log.warn("The pieces of order {} cannot be read: {}", order.getId(), e.getMessage());
+        }
+        return null;
+    }
+
+    /** Today's photo from the catalogue. */
+    private String photoOf(String productId) {
+        return productId == null ? null : jdbc.queryForList(
+                "SELECT image FROM public.admin_product_catalog WHERE id = ? AND image LIKE 'https://%'", String.class, productId)
+                .stream().findFirst().orElse(null);
     }
 
     public void wallet(String customerId, String title, String body) {

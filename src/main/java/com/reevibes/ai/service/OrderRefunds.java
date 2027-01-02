@@ -70,7 +70,7 @@ public class OrderRefunds {
         order.setRefundStartedAt(LocalDateTime.now());
         if (toWallet.signum() > 0) {
             wallet.credit(order.getUserId(), toWallet);
-            notifier.order(order.getUserId(), order.getId(), rupees(toWallet) + " is back in your wallet",
+            notifier.order(order, rupees(toWallet) + " is back in your wallet",
                     rupees(toWallet) + " for order " + order.getId() + " was added to your ReeVibes wallet.");
         }
         if (online.signum() == 0) {
@@ -86,7 +86,7 @@ public class OrderRefunds {
         order.setPaymentStatus("Refund Processing");
         ask(order, online);
         if (!COMPLETED.equals(order.getRefundStatus())) {
-            notifier.order(order.getUserId(), order.getId(), "Refund of " + rupees(online) + " started",
+            notifier.order(order, "Refund of " + rupees(online) + " started",
                     rupees(online) + " for order " + order.getId() + " goes back to " + accountOf(order)
                             + ". This usually takes up to 3 days.");
         }
@@ -193,7 +193,7 @@ public class OrderRefunds {
         }
         finish(order);
         BigDecimal online = amount(order.getRazorpayAmountPaid());
-        notifier.order(order.getUserId(), order.getId(), "Refund completed",
+        notifier.order(order, "Refund completed",
                 rupees(online) + " for order " + order.getId() + " was sent back to " + accountOf(order)
                         + ". Your bank may need a few days to show it. Reference: " + order.getRefundReference() + ".");
     }

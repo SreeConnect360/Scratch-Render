@@ -27,7 +27,16 @@ public class AccountService {
     private static final int MIN_PASSWORD_LENGTH = 8;
     private static final int MAX_PASSWORD_LENGTH = 15;
 
-    public record Account(String userId, String email, String firstName, String lastName) {
+    /** {@code isNew} is true only in the answer that created the account. */
+    public record Account(String userId, String email, String firstName, String lastName, boolean isNew) {
+        public Account(String userId, String email, String firstName, String lastName) {
+            this(userId, email, firstName, lastName, false);
+        }
+
+        private Account created() {
+            return new Account(userId, email, firstName, lastName, true);
+        }
+
         public String fullName() {
             return (firstName + " " + lastName).trim();
         }
@@ -89,15 +98,14 @@ public class AccountService {
         if (users.existsByEmail(email)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Email is already registered");
         }
-        return ensureAccount(createUser(email, name, password));
+        return ensureAccount(createUser(email, name, password)).created();
     }
 
     /** For identities already proven by Google. New users get a random password they can reset. */
     @Transactional
     public Account findOrCreateVerified(String email, String name) {
-        User user = users.findByEmail(email).orElseGet(() ->
-                createUser(email, name, UUID.randomUUID().toString()));
-        return ensureAccount(user);
+        return users.findByEmail(email).map(this::ensureAccount).orElseGet(() ->
+                ensureAccount(createUser(email, name, UUID.randomUUID().toString())).created());
     }
 
     @Transactional

@@ -214,7 +214,7 @@ public class AuthController {
 
     private Map<String, Object> session(String message, Account account, boolean admin) {
         String token = tokens.issueSession(account.userId(), account.email(), admin);
-        return Map.of("message", message, "token", token, "user", Map.of(
+        return Map.of("message", message, "token", token, "isNew", account.isNew(), "user", Map.of(
                 // Clients prefix this with "USR-", so the prefix is left off here.
                 "id", account.userId().replaceFirst("(?i)^USR-", ""),
                 "userId", account.userId(),

@@ -121,7 +121,7 @@ public class OrderFulfillmentService {
         order.setManifestUrl(null);
         order.setPickupScheduledDate(null);
         history.change(order, ShipmentStatus.CONFIRMED, "Store", "Confirmed and sent to Shiprocket.");
-        notifier.order(order.getUserId(), order.getId(), "Order confirmed",
+        notifier.order(order, "Order confirmed",
                 "We are packing your order " + order.getId() + ". Tracking appears here once the courier has it.");
         return orders.save(order);
     }
@@ -189,7 +189,7 @@ public class OrderFulfillmentService {
         order.setTrackingUrl(webAddress(parcel.trackingUrl()));
         if (isFirst) {
             history.change(order, ShipmentStatus.SHIPPED, "Store", "Sent with " + courier + ".");
-            notifier.order(order.getUserId(), order.getId(), "Order shipped", "Your order " + order.getId()
+            notifier.order(order, "Order shipped", "Your order " + order.getId()
                     + " is with " + courier + ". Tracking number: " + number + ".");
         }
         return orders.save(order);
@@ -217,7 +217,7 @@ public class OrderFulfillmentService {
             }
             announce(order, status);
         } else if (!where.isEmpty() || !what.isEmpty()) {
-            notifier.order(order.getUserId(), order.getId(), "Your parcel is on its way", "Order " + order.getId() + ": "
+            notifier.order(order, "Your parcel is on its way", "Order " + order.getId() + ": "
                     + (what.isEmpty() ? status : what) + (where.isEmpty() ? "" : ", " + where) + ".");
         }
         return orders.save(order);
@@ -251,7 +251,7 @@ public class OrderFulfillmentService {
         if (note != null && !note.isBlank()) order.setCancelNote(cut(note, MAX_REASON));
         history.change(order, ShipmentStatus.CANCELLED, source, why.isEmpty() ? "Order cancelled." : why);
         if (!isByCustomer) {
-            notifier.order(order.getUserId(), order.getId(), "Order cancelled", "Your order " + order.getId()
+            notifier.order(order, "Order cancelled", "Your order " + order.getId()
                     + " was cancelled" + (why.isEmpty() ? "." : ": " + why + "."));
         }
         refunds.start(order);
@@ -273,7 +273,7 @@ public class OrderFulfillmentService {
     }
 
     private void announce(ShopOrder order, String status) {
-        notifier.order(order.getUserId(), order.getId(), "Order " + status.toLowerCase(Locale.ROOT),
+        notifier.order(order, "Order " + status.toLowerCase(Locale.ROOT),
                 "Your order " + order.getId() + " is now: " + status + ".");
     }
 

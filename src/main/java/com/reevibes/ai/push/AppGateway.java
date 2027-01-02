@@ -115,10 +115,10 @@ public class AppGateway {
         return problem;
     }
 
-    CompletableFuture<PushGateway.Result> send(String device, PushMessage message) {
+    CompletableFuture<PushGateway.Result> send(AppPhone phone, PushMessage message) {
         HttpRequest request;
         try {
-            request = requestOf(bodyOf(device, message));
+            request = requestOf(bodyOf(phone, message));
         } catch (IOException | GeneralSecurityException e) {
             problem = reasonOf(e);
             log.warn("Firebase could not be used: {}", e.getMessage());
@@ -145,14 +145,36 @@ public class AppGateway {
         return e.getMessage() == null ? "Google could not be reached." : e.getMessage();
     }
 
-    static Map<String, Object> bodyOf(String device, PushMessage message) {
+    static Map<String, Object> bodyOf(AppPhone phone, PushMessage message) {
+        return phone.drawsItself() ? drawnByTheApp(phone, message) : shownByAndroid(phone, message);
+    }
+
+    /** Without a "notification" part Android wakes the app, and the app draws the message. */
+    private static Map<String, Object> drawnByTheApp(AppPhone phone, PushMessage message) {
+        Map<String, String> data = new LinkedHashMap<>();
+        data.put("id", message.id());
+        data.put("kind", message.kind());
+        data.put("title", message.title());
+        data.put("body", message.body() == null ? "" : message.body());
+        data.put("link", message.link() == null ? "/" : message.link());
+        if (isWebPicture(message.image())) {
+            data.put("image", message.image());
+        }
+        return Map.of("message", Map.of("token", phone.token(), "data", data, "android", Map.of("priority", "HIGH")));
+    }
+
+    private static boolean isWebPicture(String address) {
+        return address != null && address.startsWith("https://");
+    }
+
+    private static Map<String, Object> shownByAndroid(AppPhone phone, PushMessage message) {
         Map<String, Object> shown = new LinkedHashMap<>();
         shown.put("title", message.title());
         shown.put("body", message.body() == null ? "" : message.body());
-        if (message.image() != null && message.image().startsWith("https://")) {
+        if (isWebPicture(message.image())) {
             shown.put("image", message.image());
         }
-        return Map.of("message", Map.of("token", device, "notification", shown,
+        return Map.of("message", Map.of("token", phone.token(), "notification", shown,
                 "data", Map.of("id", message.id(), "link", message.link() == null ? "/" : message.link()),
                 "android", Map.of("priority", "HIGH", "notification", Map.of("channel_id", CHANNEL))));
     }

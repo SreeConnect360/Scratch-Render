@@ -86,6 +86,24 @@ class NotificationTest extends ApiTestBase {
     }
 
     @Test
+    void aLowerPriceIsAlsoToldToPeopleWhoSavedThePieceAndShowsItsPhoto() throws Exception {
+        Customer saver = signUp("wish-saver@example.com");
+        Customer both = signUp("wish-and-bag@example.com");
+        addProduct("w1", "₹1,500", "VISIBLE");
+        jdbc.update("update admin_product_catalog set image = 'https://img.example/w1.jpg' where id = 'w1'");
+        jdbc.update("update customer_accounts set wishlist = '[\"other\", \"w1\"]' where id in (?, ?)", saver.id(), both.id());
+        fillBag(both, "w1");
+        jdbc.update("delete from shop_notifications");
+
+        jdbc.update("update admin_product_catalog set price = '₹1,200' where id = 'w1'");
+
+        assertThat(jdbc.queryForObject("select body || ' ' || image || ' ' || link from shop_notifications where user_id = ?", String.class, saver.id()))
+                .isEqualTo("It is on your wishlist and now costs ₹1,200 instead of ₹1,500. https://img.example/w1.jpg /product/w1");
+        assertThat(jdbc.queryForList("select body from shop_notifications where user_id = ?", String.class, both.id()))
+                .containsExactly("It is in your bag and now costs ₹1,200 instead of ₹1,500.");
+    }
+
+    @Test
     void takesADeletedPieceOutOfEveryBagAndWishlist() throws Exception {
         Customer owner = signUp("deleted-piece@example.com");
         addProduct("gone", "100", "VISIBLE");
@@ -151,6 +169,7 @@ class NotificationTest extends ApiTestBase {
         ArgumentCaptor<byte[]> content = ArgumentCaptor.forClass(byte[].class);
         verify(pushGateway, times(1)).send(any(), content.capture());
         assertThat(json.readTree(content.getValue()).get("title").asText()).isEqualTo("Hello");
+        assertThat(json.readTree(content.getValue()).get("kind").asText()).isEqualTo("info");
         assertThat(jdbc.queryForList("select user_id from private.push_subscriptions", String.class)).containsExactly(b.id());
     }
 

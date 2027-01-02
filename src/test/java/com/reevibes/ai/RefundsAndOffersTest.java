@@ -59,9 +59,13 @@ class RefundsAndOffersTest extends ApiTestBase {
     void anOnlinePaymentGoesBackToTheSameAccountAndTheCustomerFollowsIt() throws Exception {
         when(razorpay.refund(any(), any(), any(), any())).thenReturn(new RazorpayClient.Refund("rfnd_a" + sequence, false));
         String id = payOnline(1000);
+        jdbc.update("update admin_product_catalog set image = 'https://img.example/piece.jpg'");
 
         post("/api/orders/" + id + "/cancel", customer.token(), Map.of("reason", "x"));
 
+        // The message shows the piece and opens the order with its refund.
+        assertThat(jdbc.queryForList("select link || ' ' || coalesce(image, 'no photo') from shop_notifications where user_id = ?", String.class, customer.id()))
+                .containsExactly("/orders?order=" + id + " https://img.example/piece.jpg");
         var refund = mine(id).get("refund");
         assertThat(refund.get("status").asText()).isEqualTo("Processing");
         assertThat(refund.get("to").asText()).isEqualTo("UPI (asha@okaxis)");

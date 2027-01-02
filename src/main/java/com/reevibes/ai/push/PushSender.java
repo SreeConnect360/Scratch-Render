@@ -88,7 +88,7 @@ public class PushSender {
     }
 
     private List<PushGateway.Result> toPhones(PushMessage message) {
-        return inBatches(devices.receiversOf(message), device -> app.send(device, message), devices::forget);
+        return inBatches(devices.receiversOf(message), phone -> app.send(phone, message), devices::forget);
     }
 
     /** Addresses that no longer exist are forgotten on the way. */
@@ -119,6 +119,7 @@ public class PushSender {
         content.put("title", message.title());
         content.put("body", message.body());
         content.put("link", message.link());
+        content.put("kind", message.kind());
         content.put("image", message.image());
         try {
             byte[] bytes = json.writeValueAsBytes(content);

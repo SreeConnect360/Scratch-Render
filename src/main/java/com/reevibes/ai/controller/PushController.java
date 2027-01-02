@@ -51,8 +51,13 @@ public class PushController {
     @PostMapping("/devices")
     public Map<String, Boolean> addPhone(@RequestAttribute(SessionPrincipal.REQUEST_ATTRIBUTE) SessionPrincipal customer,
                                          @RequestBody Map<String, String> body) {
-        devices.save(customer.userId(), body.get("token"));
+        devices.save(customer.userId(), body.get("token"), buildOf(body.get("build")));
         return Map.of("subscribed", true);
+    }
+
+    /** Apps from before this note send nothing. */
+    private static int buildOf(String sent) {
+        return sent != null && sent.matches("\\d{1,6}") ? Integer.parseInt(sent) : 0;
     }
 
     /** Called when someone signs out of the app. */
